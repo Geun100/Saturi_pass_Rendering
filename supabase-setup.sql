@@ -8,5 +8,9 @@ CREATE TABLE IF NOT EXISTS beta_signups (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 이메일 인덱스
-CREATE INDEX IF NOT EXISTS beta_signups_email_idx ON beta_signups (email);
+-- anon 키로 INSERT 허용 (RLS)
+ALTER TABLE beta_signups ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "allow_anon_insert"
+  ON beta_signups FOR INSERT TO anon
+  WITH CHECK (true);

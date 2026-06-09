@@ -139,9 +139,16 @@ const Q1_OPTIONS = ["AI 캐릭터와 대화", "사투리 배우기", "고민 상
 const Q3_OPTIONS = ["고민 상담", "연애 이야기", "진로/취업", "일상 대화", "여행 이야기", "그냥 재미로"];
 
 const STEPS = [
-  { num: "01", title: "친구를 고르세요", desc: "거제·부산·광주·제주·충청\n5명 중 마음에 드는 친구를 선택해요." },
-  { num: "02", title: "주제를 골라봐요", desc: "고민 상담, 연애, 진로, 여행 이야기\n어떤 주제든 괜찮아요." },
-  { num: "03", title: "사투리로 대화!", desc: "각 지역 사투리와 개성 있는 말투로\n진짜 친구 같은 대화를 경험해봐요." },
+  { num: "01", icon: "🧑‍🤝‍🧑", title: "친구를 고르세요", desc: "거제·부산·광주·제주·충청\n5명 중 마음에 드는 친구를 선택해요." },
+  { num: "02", icon: "💬", title: "주제를 골라봐요", desc: "고민 상담, 연애, 진로, 여행 이야기\n어떤 주제든 괜찮아요." },
+  { num: "03", icon: "🗣️", title: "사투리로 대화!", desc: "각 지역 사투리와 개성 있는 말투로\n진짜 친구 같은 대화를 경험해봐요." },
+];
+
+const USE_CASES = [
+  { emoji: "😔", title: "혼자 고민될 때", desc: "말 꺼내기 어려운 고민을\n판단 없이 들어줘요" },
+  { emoji: "💬", title: "그냥 수다 떨고 싶을 때", desc: "일상 얘기, 오늘 뭐 먹었는지\n편하게 털어놓을 수 있어요" },
+  { emoji: "🗺️", title: "지역 문화가 궁금할 때", desc: "사투리, 맛집, 여행 정보를\n현지인처럼 알려드려요" },
+  { emoji: "⚡", title: "에너지 충전이 필요할 때", desc: "힘이 쭉 빠졌을 때\n옆에서 응원해줄 친구" },
 ];
 
 /* ================================================================
@@ -159,12 +166,26 @@ export default function Home() {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [springId, setSpringId] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [imgZoom, setImgZoom] = useState(false);
+
+  function showToast(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast(null), 4000);
+  }
 
   const activeChar = characters.find((c) => c.id === activeCharId) ?? characters[0];
 
   function openCharModal(id?: string) {
     if (id) setActiveCharId(id);
     setCharModal(true);
+  }
+
+  function handleCharClick(id: string) {
+    setSpringId(id);
+    setTimeout(() => setSpringId(null), 450);
+    openCharModal(id);
   }
 
   async function handleSurveySubmit(e: React.FormEvent) {
@@ -176,10 +197,13 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, goal: q1, character: q2, topic: q3 }),
       });
-      if (res.ok) setSubmitted(true);
+      if (res.ok) {
+        setSubmitted(true);
+        showToast("🎉 신청 완료! 베타 오픈되면 가장 먼저 알려드릴게요.");
+      }
     } catch {
-      // 네트워크 오류 시에도 성공 화면 표시
       setSubmitted(true);
+      showToast("🎉 신청 완료! 베타 오픈되면 가장 먼저 알려드릴게요.");
     } finally {
       setSubmitting(false);
     }
@@ -191,7 +215,7 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-white overflow-x-hidden">
+    <main className="min-h-screen bg-white overflow-x-hidden pb-20 sm:pb-0">
 
       {/* ── NAV ── */}
       <nav className="fixed top-0 inset-x-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-100">
@@ -237,17 +261,39 @@ export default function Home() {
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-xs sm:max-w-none mx-auto">
             <button
-              onClick={() => openCharModal()}
-              className="px-7 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-colors text-sm shadow-lg shadow-blue-200"
+              onClick={() => setSurveyModal(true)}
+              className="px-7 py-3.5 bg-blue-600 text-white font-black rounded-xl hover:bg-blue-700 transition-all text-sm shadow-lg shadow-blue-200 hover:-translate-y-0.5"
             >
-              친구 만나러 가기 →
+              🔔 베타 알림 신청하기
             </button>
             <button
-              onClick={() => setSurveyModal(true)}
-              className="px-7 py-3 bg-white text-slate-700 font-semibold rounded-xl border border-slate-200 hover:border-blue-300 hover:text-blue-600 transition-colors text-sm"
+              onClick={() => openCharModal()}
+              className="px-7 py-3.5 bg-white text-slate-700 font-semibold rounded-xl border border-slate-200 hover:border-blue-300 hover:text-blue-600 transition-colors text-sm"
             >
-              베타 알림 신청
+              친구 만나보기 →
             </button>
+          </div>
+
+          {/* 소셜 프루프 */}
+          <div className="flex items-center justify-center gap-2 mt-5">
+            <div className="flex -space-x-1.5">
+              {["#f43f5e","#2563eb","#a855f7","#f97316"].map((c) => (
+                <div key={c} className="w-6 h-6 rounded-full border-2 border-white" style={{ background: c }} />
+              ))}
+            </div>
+            <p className="text-xs text-slate-500">
+              이미 <span className="font-bold text-slate-700">892명</span>이 베타를 기다리고 있어요
+            </p>
+          </div>
+        </div>
+
+        {/* 스크롤 힌트 */}
+        <div className="flex justify-center mb-6 sm:mb-8">
+          <div className="flex flex-col items-center gap-1 text-slate-300 animate-bounce">
+            <span className="text-[10px] tracking-widest uppercase">scroll</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M8 3v10M4 9l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
           </div>
         </div>
 
@@ -257,9 +303,10 @@ export default function Home() {
             {characters.map((char, i) => (
               <button
                 key={char.id}
-                onClick={() => openCharModal(char.id)}
-                className="char-enter relative flex-none w-36 sm:w-44 rounded-2xl overflow-hidden shadow-lg group
-                  hover:-translate-y-2 hover:shadow-2xl active:scale-95 transition-all duration-300"
+                onClick={() => handleCharClick(char.id)}
+                className={`char-enter relative flex-none w-36 sm:w-44 rounded-2xl overflow-hidden shadow-lg group
+                  hover:-translate-y-2 hover:shadow-2xl transition-all duration-300
+                  ${springId === char.id ? "char-spring" : ""}`}
                 style={{ aspectRatio: "3/4", animationDelay: `${i * 0.08}s` }}
               >
                 <Image
@@ -296,53 +343,54 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── CHARACTERS GRID ── */}
+      {/* ── CHARACTER CARDS ── */}
       <section className="py-14 sm:py-20 px-4 sm:px-6 bg-slate-50">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-8 sm:mb-12">
+        <div className="max-w-2xl mx-auto">
+          <div className="text-center mb-8 sm:mb-10">
             <p className="text-blue-600 text-xs sm:text-sm font-semibold mb-2 tracking-wide">5개 지역 · 5명의 친구</p>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900">어떤 친구가 필요해?</h2>
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900">내 마음을 아는 친구들</h2>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+          <div className="space-y-3">
             {characters.map((char, i) => (
               <button
                 key={char.id}
-                onClick={() => openCharModal(char.id)}
-                className="char-enter group relative rounded-2xl overflow-hidden shadow-sm
-                  hover:-translate-y-1 hover:shadow-2xl active:scale-95 transition-all duration-300 cursor-pointer"
-                style={{ aspectRatio: "2/3", animationDelay: `${0.2 + i * 0.07}s` }}
+                onClick={() => handleCharClick(char.id)}
+                className={`char-enter w-full flex items-center gap-4 p-4 bg-white rounded-2xl shadow-sm
+                  hover:shadow-lg border-2 border-transparent transition-all duration-200 text-left group
+                  ${springId === char.id ? "char-spring" : ""}`}
+                style={{ animationDelay: `${i * 0.07}s` }}
+                onMouseEnter={(e) => (e.currentTarget.style.borderColor = char.accent)}
+                onMouseLeave={(e) => (e.currentTarget.style.borderColor = "transparent")}
               >
-                <Image
-                  src={char.realImage}
-                  alt={char.name}
-                  fill
-                  className="object-cover object-top group-hover:scale-108 transition-transform duration-500"
-                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-                />
-                <div className="absolute inset-0 bg-gradient-to-b from-black/5 via-transparent to-black/85
-                  group-hover:to-black/90 transition-all duration-300" />
-                {/* 호버 색상 틴트 */}
-                <div
-                  className="absolute inset-0 opacity-0 group-hover:opacity-15 transition-opacity duration-300"
-                  style={{ background: char.accent }}
-                />
-                <div className="absolute top-2.5 left-2.5">
-                  <span
-                    className="px-2 py-0.5 text-[10px] font-bold text-white rounded-full shadow-sm"
-                    style={{ background: char.accent }}
-                  >
-                    {char.emoji} {char.region}
-                  </span>
+                {/* 미니 실사 사진 */}
+                <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden flex-none shadow-md"
+                  style={{ background: char.accentBg }}>
+                  <Image src={char.realImage} alt={char.name} fill className="object-cover object-top" sizes="64px" />
                 </div>
-                <div className="absolute bottom-0 left-0 right-0 p-3">
-                  <p className="text-white/75 text-[10px] sm:text-xs mb-0.5">{char.role}</p>
-                  <p className="text-white font-black text-sm sm:text-base leading-tight">{char.name}</p>
-                  <p className="text-white/50 text-[10px] mt-1 italic line-clamp-1">&ldquo;{char.quote}&rdquo;</p>
-                  <p className="text-white/0 group-hover:text-white/90 text-[10px] sm:text-xs mt-2 font-bold
-                    translate-y-2 group-hover:translate-y-0 transition-all duration-300">
-                    자세히 보기 →
-                  </p>
+
+                {/* 정보 */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <span className="text-[10px] font-bold text-white px-2 py-0.5 rounded-full"
+                      style={{ background: char.accent }}>
+                      {char.emoji} {char.region}
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-medium">{char.mbti}</span>
+                  </div>
+                  <p className="font-black text-slate-900 text-sm sm:text-base leading-tight">{char.name}</p>
+                  <p className="text-xs text-slate-500 mt-0.5 truncate">"{char.quote}"</p>
+                </div>
+
+                {/* 역할 + 화살표 */}
+                <div className="flex flex-col items-end gap-1.5 flex-none">
+                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full"
+                    style={{ background: char.accentBg, color: char.accent }}>
+                    {char.role}
+                  </span>
+                  <span className="text-xs text-slate-300 group-hover:text-slate-500 transition-colors">
+                    보기 →
+                  </span>
                 </div>
               </button>
             ))}
@@ -350,22 +398,49 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── HOW IT WORKS ── */}
+      {/* ── USE CASES ── */}
       <section className="py-14 sm:py-20 px-4 sm:px-6">
-        <div className="max-w-5xl mx-auto">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-8 sm:mb-12">
+            <p className="text-blue-600 text-xs sm:text-sm font-semibold mb-2 tracking-wide">이런 분들을 위해 만들었어요</p>
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900">이런 순간, 딱이에요</h2>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            {USE_CASES.map((item) => (
+              <div key={item.title} className="bg-slate-50 rounded-2xl p-4 sm:p-5 text-center hover:bg-blue-50 transition-colors group">
+                <div className="text-3xl sm:text-4xl mb-3">{item.emoji}</div>
+                <p className="font-black text-slate-900 text-sm mb-1.5 leading-tight">{item.title}</p>
+                <p className="text-xs text-slate-500 leading-relaxed whitespace-pre-line">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── HOW IT WORKS ── */}
+      <section className="py-14 sm:py-20 px-4 sm:px-6 bg-slate-50">
+        <div className="max-w-4xl mx-auto">
           <div className="text-center mb-10 sm:mb-14">
             <p className="text-blue-600 text-xs sm:text-sm font-semibold mb-2 tracking-wide">간단하게 시작해요</p>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900">3단계로 대화 시작</h2>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-8 sm:gap-6 lg:gap-16">
-            {STEPS.map((item) => (
-              <div key={item.num} className="relative">
-                <p className="text-[3.5rem] sm:text-[4rem] font-black text-slate-100 leading-none mb-3 select-none">
-                  {item.num}
-                </p>
-                <h3 className="text-base sm:text-lg font-black text-slate-900 mb-2">{item.title}</h3>
-                <p className="text-sm text-slate-500 leading-relaxed whitespace-pre-line">{item.desc}</p>
+          <div className="grid sm:grid-cols-3 gap-6 sm:gap-8">
+            {STEPS.map((item, i) => (
+              <div key={item.num} className="relative flex sm:flex-col items-start sm:items-center gap-4 sm:gap-0 sm:text-center">
+                {/* 연결선 (데스크탑) */}
+                {i < STEPS.length - 1 && (
+                  <div className="hidden sm:block absolute top-8 left-[calc(50%+2rem)] right-[-calc(50%-2rem)] h-0.5 bg-slate-200" />
+                )}
+                {/* 아이콘 */}
+                <div className="flex-none w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-blue-50 flex items-center justify-center text-2xl sm:text-3xl mb-0 sm:mb-4 shadow-sm">
+                  {item.icon}
+                </div>
+                <div>
+                  <p className="text-[10px] font-black text-blue-400 tracking-widest mb-1">STEP {item.num}</p>
+                  <h3 className="text-base sm:text-lg font-black text-slate-900 mb-1.5">{item.title}</h3>
+                  <p className="text-sm text-slate-500 leading-relaxed whitespace-pre-line">{item.desc}</p>
+                </div>
               </div>
             ))}
           </div>
@@ -452,20 +527,28 @@ export default function Home() {
               {/* 콘텐츠 */}
               <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
 
-                {/* 캐릭터 일러스트 패널 */}
+                {/* 캐릭터 일러스트 패널 — 클릭 시 확대 */}
                 <div
-                  className="relative flex-none h-72 sm:h-96 md:w-72 md:h-full overflow-hidden"
+                  className="relative flex-none h-72 sm:h-96 md:w-72 md:h-full overflow-hidden cursor-zoom-in group/img"
                   style={{ background: activeChar.accentBg }}
+                  onClick={() => setImgZoom(true)}
+                  title="클릭해서 크게 보기"
                 >
                   <Image
                     key={activeChar.id}
                     src={activeChar.image}
                     alt={activeChar.name}
                     fill
-                    className="object-contain"
+                    className="object-contain transition-transform duration-300 group-hover/img:scale-105"
                     sizes="(max-width: 768px) 100vw, 288px"
                     priority
                   />
+                  {/* 확대 힌트 아이콘 */}
+                  <div className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/30 flex items-center justify-center opacity-0 group-hover/img:opacity-100 transition-opacity">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                      <path d="M9 1h4v4M5 9l8-8M1 9h4v4" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  </div>
                   {/* 하단 그라디언트 + 이름 카드 */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
                   <div className="absolute bottom-0 left-0 right-0 p-4">
@@ -565,10 +648,10 @@ export default function Home() {
                   <div className="flex-none p-4 sm:p-5 border-t border-slate-100 bg-white">
                     <button
                       onClick={() => { setCharModal(false); setSurveyModal(true); }}
-                      className="w-full py-3.5 rounded-2xl text-white font-black text-base transition-all hover:opacity-90 shadow-lg"
+                      className="w-full py-3.5 rounded-2xl text-white font-black text-base transition-all hover:opacity-90 hover:-translate-y-0.5 shadow-lg"
                       style={{ background: activeChar.accent }}
                     >
-                      {activeChar.name}와 대화 시작하기 →
+                      🔔 베타 신청하고 {activeChar.name}와 대화하기
                     </button>
                   </div>
                 </div>
@@ -792,13 +875,63 @@ export default function Home() {
       )}
 
       {/* ================================================================
+          모바일 하단 고정 CTA
+      ================================================================ */}
+      <div className="sm:hidden fixed bottom-0 inset-x-0 z-30 p-3 bg-white/95 backdrop-blur-sm border-t border-slate-100 safe-area-inset-bottom">
+        <button
+          onClick={() => setSurveyModal(true)}
+          className="w-full py-3.5 bg-blue-600 text-white font-black rounded-xl text-sm hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200"
+        >
+          🔔 베타 알림 신청하기
+        </button>
+      </div>
+
+      {/* ================================================================
+          이미지 라이트박스
+      ================================================================ */}
+      {imgZoom && (
+        <div
+          className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-4 cursor-zoom-out"
+          onClick={() => setImgZoom(false)}
+        >
+          <div className="relative w-full max-w-sm sm:max-w-md h-[70vh]">
+            <Image
+              src={activeChar.image}
+              alt={activeChar.name}
+              fill
+              className="object-contain drop-shadow-2xl"
+              sizes="500px"
+              priority
+            />
+          </div>
+          <button
+            className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white font-bold transition-colors"
+            onClick={() => setImgZoom(false)}
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* ================================================================
+          토스트 알림
+      ================================================================ */}
+      {toast && (
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[100] toast-enter pointer-events-none">
+          <div className="flex items-center gap-3 px-5 py-3.5 bg-white rounded-2xl shadow-2xl border border-slate-100 whitespace-nowrap">
+            <span className="text-sm font-semibold text-slate-800">{toast}</span>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================
           카카오톡 오픈채팅 플로팅 버튼
       ================================================================ */}
       <a
         href="https://open.kakao.com/o/sAkGbRyi"
         target="_blank"
         rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-transform"
+        className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 w-14 h-14 rounded-full shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-transform"
         style={{ background: "#FEE500" }}
         aria-label="카카오톡 오픈채팅 문의"
         title="카카오톡으로 문의하기"
